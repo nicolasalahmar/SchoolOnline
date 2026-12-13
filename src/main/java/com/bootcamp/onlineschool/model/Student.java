@@ -1,5 +1,8 @@
 package com.bootcamp.onlineschool.model;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 
 /**
@@ -15,6 +18,7 @@ public class Student {
     private String email;
     private double gpa;
     private int age;
+    private final List<Course> enrolledCourses = new ArrayList<>();
 
     public static final int MIN_AGE = 16;
     public static final int MAX_AGE = 100;
@@ -87,6 +91,53 @@ public class Student {
         this.age = age;
     }
     
+    /**
+     * Enrolls the student in a course.
+     *
+     * @param course the course to enroll in
+     * @return true if enrolled, false if already enrolled in a course with the same ID
+     * @throws IllegalArgumentException if course is null
+     */
+    public boolean enrollInCourse(Course course) {
+        if (course == null) {
+            throw new IllegalArgumentException("Course cannot be null");
+        }
+        if (enrolledCourses.contains(course)) {
+            return false;
+        }
+        return enrolledCourses.add(course);
+    }
+
+    /**
+     * Drops the course with the given ID.
+     *
+     * @param courseId the ID of the course to drop
+     * @return true if the course was dropped, false if the student was not enrolled in it
+     */
+    public boolean dropCourse(String courseId) {
+        for (int i = 0; i < enrolledCourses.size(); i++) {
+            if (Objects.equals(enrolledCourses.get(i).getCourseId(), courseId)) {
+                enrolledCourses.remove(i);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * @return a read-only view of the enrolled courses
+     */
+    public List<Course> getEnrolledCourses() {
+        return Collections.unmodifiableList(enrolledCourses);
+    }
+
+    /**
+     * @return the sum of credits of all enrolled courses
+     */
+    public int getTotalCredits() {
+        return enrolledCourses.stream().mapToInt(Course::getCredits).sum();
+    }
+
     public static final String EMAIL_DOMAIN = "@school.edu";
 
     /**

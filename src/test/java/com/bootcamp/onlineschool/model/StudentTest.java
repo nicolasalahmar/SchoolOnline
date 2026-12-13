@@ -102,6 +102,49 @@ public class StudentTest {
     }
 
     @Test
+    @DisplayName("Should enroll in courses and sum credits")
+    public void testEnrollAndTotalCredits() {
+        assertEquals(0, student.getTotalCredits());
+
+        assertTrue(student.enrollInCourse(new Course("CS101", "Intro", 3)));
+        assertTrue(student.enrollInCourse(new Course("MA201", "Calculus", 4)));
+
+        assertEquals(2, student.getEnrolledCourses().size());
+        assertEquals(7, student.getTotalCredits());
+    }
+
+    @Test
+    @DisplayName("Should prevent duplicate enrollment and null courses")
+    public void testDuplicateAndNullEnrollment() {
+        student.enrollInCourse(new Course("CS101", "Intro", 3));
+
+        assertFalse(student.enrollInCourse(new Course("CS101", "Intro again", 5)));
+        assertEquals(1, student.getEnrolledCourses().size());
+        assertEquals(3, student.getTotalCredits());
+        assertThrows(IllegalArgumentException.class, () -> student.enrollInCourse(null));
+    }
+
+    @Test
+    @DisplayName("Should drop courses by ID")
+    public void testDropCourse() {
+        student.enrollInCourse(new Course("CS101", "Intro", 3));
+        student.enrollInCourse(new Course("MA201", "Calculus", 4));
+
+        assertTrue(student.dropCourse("CS101"));
+        assertEquals(4, student.getTotalCredits());
+        assertFalse(student.dropCourse("CS101"));
+        assertFalse(student.dropCourse("XX999"));
+        assertEquals(1, student.getEnrolledCourses().size());
+    }
+
+    @Test
+    @DisplayName("Should not allow modifying enrolled courses from outside")
+    public void testEnrolledCoursesReadOnly() {
+        assertThrows(UnsupportedOperationException.class,
+                () -> student.getEnrolledCourses().add(new Course("CS101", "Intro", 3)));
+    }
+
+    @Test
     @DisplayName("Should update student information")
     public void testUpdateStudentInfo() {
         student.setName("Jane Doe");
