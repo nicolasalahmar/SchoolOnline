@@ -1,5 +1,7 @@
 package com.bootcamp.onlineschool;
 
+import com.bootcamp.onlineschool.comparator.StudentGpaNameComparator;
+import com.bootcamp.onlineschool.comparator.StudentNameComparator;
 import com.bootcamp.onlineschool.model.Student;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -142,6 +144,26 @@ public class StudentRegistryTest {
         assertEquals(3.5, sorted.get(2).getGpa());
     }
     
+    @Test
+    @DisplayName("Should sort students with a custom comparator")
+    public void testGetAllStudentsSorted() {
+        registry.addStudent(student2); // Bob 3.5
+        registry.addStudent(student3); // Charlie 3.9
+        registry.addStudent(student1); // Alice 3.8
+
+        assertEquals(List.of(student1, student2, student3), registry.getAllStudentsSorted(new StudentNameComparator()));
+        assertEquals(List.of(student3, student1, student2), registry.getAllStudentsSorted(new StudentGpaNameComparator()));
+    }
+
+    @Test
+    @DisplayName("Should handle custom sorting edge cases")
+    public void testGetAllStudentsSortedEdgeCases() {
+        assertTrue(registry.getAllStudentsSorted(new StudentNameComparator()).isEmpty());
+        registry.addStudent(student1);
+        assertEquals(List.of(student1), registry.getAllStudentsSorted(new StudentNameComparator()));
+        assertThrows(IllegalArgumentException.class, () -> registry.getAllStudentsSorted(null));
+    }
+
     @Test
     @DisplayName("Should filter students by GPA threshold")
     public void testGetStudentsWithHighGpa() {

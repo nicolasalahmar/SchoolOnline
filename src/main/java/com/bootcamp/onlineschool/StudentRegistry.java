@@ -98,6 +98,22 @@ public class StudentRegistry {
     }
     
     /**
+     * Get all students sorted with the given comparator. The registry itself is not reordered.
+     *
+     * @param comparator the ordering to apply
+     * @return a sorted copy of all students
+     * @throws IllegalArgumentException if comparator is null
+     */
+    public List<Student> getAllStudentsSorted(Comparator<Student> comparator) {
+        if (comparator == null) {
+            throw new IllegalArgumentException("Comparator cannot be null");
+        }
+        return students.stream()
+                .sorted(comparator)
+                .toList();
+    }
+
+    /**
      * Get students with GPA above threshold
      */
     public List<Student> getStudentsWithHighGpa(double threshold) {
@@ -136,8 +152,7 @@ public class StudentRegistry {
         }
         String target = domain.trim().startsWith("@") ? domain.trim().substring(1) : domain.trim();
         return students.stream()
-                .filter(s -> s.getEmail() != null)
-                .filter(s -> target.equalsIgnoreCase(s.getEmail().substring(s.getEmail().lastIndexOf('@') + 1)))
+                .filter(s -> target.equalsIgnoreCase(s.getEmailDomain()))
                 .toList();
     }
 

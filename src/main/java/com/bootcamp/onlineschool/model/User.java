@@ -49,6 +49,16 @@ public abstract class User {
     }
 
     /**
+     * @return the lowercased part of the email after the last "@", or null if there is no email or no "@"
+     */
+    public String getEmailDomain() {
+        if (email == null || !email.contains("@")) {
+            return null;
+        }
+        return email.substring(email.lastIndexOf('@') + 1).toLowerCase();
+    }
+
+    /**
      * Checks that the email has a non-empty local part and ends with {@value #EMAIL_DOMAIN}
      * (case-insensitive). The suffix check also guarantees the email contains "@" and ".".
      *
