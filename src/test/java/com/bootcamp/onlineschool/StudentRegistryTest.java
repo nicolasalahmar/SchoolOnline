@@ -157,6 +157,51 @@ public class StudentRegistryTest {
     }
     
     @Test
+    @DisplayName("Should find students by GPA range with inclusive bounds")
+    public void testFindStudentsByGpaRange() {
+        registry.addStudent(student1); // 3.8
+        registry.addStudent(student2); // 3.5
+        registry.addStudent(student3); // 3.9
+
+        List<Student> inclusive = registry.findStudentsByGpaRange(3.5, 3.8);
+        assertEquals(2, inclusive.size());
+        assertTrue(inclusive.containsAll(List.of(student1, student2)));
+
+        assertEquals(3, registry.findStudentsByGpaRange(0.0, 4.0).size());
+        assertEquals(1, registry.findStudentsByGpaRange(3.9, 3.9).size());
+        assertTrue(registry.findStudentsByGpaRange(1.0, 2.0).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Should handle GPA range edge cases")
+    public void testFindStudentsByGpaRangeEdgeCases() {
+        assertTrue(registry.findStudentsByGpaRange(0.0, 4.0).isEmpty()); // empty registry
+        assertThrows(IllegalArgumentException.class, () -> registry.findStudentsByGpaRange(3.0, 2.0));
+    }
+
+    @Test
+    @DisplayName("Should find students by email domain, ignoring case")
+    public void testFindStudentsByEmailDomain() {
+        registry.addStudent(student1);
+        registry.addStudent(student2);
+
+        assertEquals(2, registry.findStudentsByEmailDomain("school.edu").size());
+        assertEquals(2, registry.findStudentsByEmailDomain("@SCHOOL.edu").size());
+        assertTrue(registry.findStudentsByEmailDomain("gmail.com").isEmpty());
+        assertTrue(registry.findStudentsByEmailDomain("edu").isEmpty());        // exact, not suffix
+        assertTrue(registry.findStudentsByEmailDomain("myschool.edu").isEmpty());
+    }
+
+    @Test
+    @DisplayName("Should handle email domain edge cases")
+    public void testFindStudentsByEmailDomainEdgeCases() {
+        assertTrue(registry.findStudentsByEmailDomain("school.edu").isEmpty()); // empty registry
+        registry.addStudent(student1);
+        assertTrue(registry.findStudentsByEmailDomain(null).isEmpty());
+        assertTrue(registry.findStudentsByEmailDomain("  ").isEmpty());
+    }
+
+    @Test
     @DisplayName("Should calculate average GPA")
     public void testGetAverageGpa() {
         registry.addStudent(student1);

@@ -2,7 +2,6 @@ package com.bootcamp.onlineschool;
 
 import com.bootcamp.onlineschool.model.Student;
 import java.util.*;
-import java.util.stream.Collectors;
 
 /**
  * StudentRegistry class demonstrating:
@@ -77,7 +76,7 @@ public class StudentRegistry {
     public List<Student> findStudentsByName(String name) {
         return students.stream()
                 .filter(s -> s.getName().toLowerCase().contains(name.toLowerCase()))
-                .collect(Collectors.toList());
+                .toList();
     }
     
     /**
@@ -86,7 +85,7 @@ public class StudentRegistry {
     public List<Student> getAllStudentsSortedByName() {
         return students.stream()
                 .sorted(Comparator.comparing(Student::getName))
-                .collect(Collectors.toList());
+                .toList();
     }
     
     /**
@@ -95,7 +94,7 @@ public class StudentRegistry {
     public List<Student> getAllStudentsSortedByGpa() {
         return students.stream()
                 .sorted(Comparator.comparingDouble(Student::getGpa).reversed())
-                .collect(Collectors.toList());
+                .toList();
     }
     
     /**
@@ -104,9 +103,44 @@ public class StudentRegistry {
     public List<Student> getStudentsWithHighGpa(double threshold) {
         return students.stream()
                 .filter(s -> s.getGpa() >= threshold)
-                .collect(Collectors.toList());
+                .toList();
     }
     
+    /**
+     * Find students whose GPA is within the given range (both bounds inclusive).
+     *
+     * @param min lowest GPA to include
+     * @param max highest GPA to include
+     * @return matching students, empty if none
+     * @throws IllegalArgumentException if min is greater than max
+     */
+    public List<Student> findStudentsByGpaRange(double min, double max) {
+        if (min > max) {
+            throw new IllegalArgumentException("min (" + min + ") cannot be greater than max (" + max + ")");
+        }
+        return students.stream()
+                .filter(s -> s.getGpa() >= min && s.getGpa() <= max)
+                .toList();
+    }
+
+    /**
+     * Find students whose email domain (the part after "@") equals the given domain, ignoring case.
+     * A leading "@" is optional, so "school.edu" and "@school.edu" behave the same.
+     *
+     * @param domain the email domain to match
+     * @return matching students, empty if none or if domain is null/blank
+     */
+    public List<Student> findStudentsByEmailDomain(String domain) {
+        if (domain == null || domain.isBlank()) {
+            return List.of();
+        }
+        String target = domain.trim().startsWith("@") ? domain.trim().substring(1) : domain.trim();
+        return students.stream()
+                .filter(s -> s.getEmail() != null)
+                .filter(s -> target.equalsIgnoreCase(s.getEmail().substring(s.getEmail().lastIndexOf('@') + 1)))
+                .toList();
+    }
+
     /**
      * Display all students
      */
