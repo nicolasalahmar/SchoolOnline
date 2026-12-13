@@ -71,6 +71,20 @@ public class StudentRegistryTest {
     }
     
     @Test
+    @DisplayName("Should find student by email, ignoring case")
+    public void testFindStudentByEmail() {
+        registry.addStudent(student1);
+        registry.addStudent(student2);
+
+        assertSame(student1, registry.findStudentByEmail("alice@school.edu"));
+        assertSame(student2, registry.findStudentByEmail("BOB@School.EDU"));
+        assertNull(registry.findStudentByEmail("nobody@school.edu"));
+        assertNull(registry.findStudentByEmail(null));
+        assertNull(registry.findStudentByEmail(""));
+        assertNull(registry.findStudentByEmail("   "));
+    }
+
+    @Test
     @DisplayName("Should find students by name")
     public void testFindStudentsByName() {
         registry.addStudent(student1);

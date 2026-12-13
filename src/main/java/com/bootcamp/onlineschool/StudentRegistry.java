@@ -55,6 +55,23 @@ public class StudentRegistry {
     }
     
     /**
+     * Find a student by email (case-insensitive, surrounding whitespace ignored).
+     *
+     * @param email the email to search for
+     * @return the matching student, or null if not found or email is null/blank
+     */
+    public Student findStudentByEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
+        String target = email.trim();
+        return students.stream()
+                .filter(s -> target.equalsIgnoreCase(s.getEmail()))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
      * Find students by name (partial match)
      */
     public List<Student> findStudentsByName(String name) {
