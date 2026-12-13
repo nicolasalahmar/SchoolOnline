@@ -35,6 +35,31 @@ public class CourseTest {
     public void setUp() {
         course = new Course("CS101", "Introduction to Java", 3, "Dr. Smith", 30);
     }
+
+    // ---- custom assertions / helpers ----
+
+    private static void enroll(Course c, int times) {
+        for (int i = 0; i < times; i++) {
+            assertTrue(c.enrollStudent(), "enrollment " + (i + 1) + " should succeed");
+        }
+    }
+
+    private static void assertCourseIsFull(Course c) {
+        assertAll("course " + c.getCourseId() + " should be full",
+            () -> assertTrue(c.isFull()),
+            () -> assertEquals(0, c.getAvailableSeats()),
+            () -> assertEquals(c.getMaxStudents(), c.getEnrolledStudents()),
+            () -> assertFalse(c.enrollStudent(), "full course must reject enrollment")
+        );
+    }
+
+    private static void assertEnrollment(Course c, int expectedEnrolled) {
+        assertAll("course " + c.getCourseId() + " enrollment",
+            () -> assertEquals(expectedEnrolled, c.getEnrolledStudents()),
+            () -> assertEquals(c.getMaxStudents() - expectedEnrolled, c.getAvailableSeats()),
+            () -> assertEquals(expectedEnrolled >= c.getMaxStudents(), c.isFull())
+        );
+    }
     
     @Test
     @DisplayName("Should create course with valid data")
@@ -45,7 +70,7 @@ public class CourseTest {
         assertEquals(3, course.getCredits());
         assertEquals("Dr. Smith", course.getInstructor());
         assertEquals(30, course.getMaxStudents());
-        assertEquals(0, course.getEnrolledStudents());
+        assertEnrollment(course, 0);
     }
     
     @Nested
@@ -55,52 +80,38 @@ public class CourseTest {
         @Test
         @DisplayName("Should enroll student successfully")
         public void testEnrollStudent() {
-            boolean enrolled = course.enrollStudent();
-            assertTrue(enrolled);
-            assertEquals(1, course.getEnrolledStudents());
+            assertTrue(course.enrollStudent());
+            assertEnrollment(course, 1);
         }
         
         @Test
         @DisplayName("Should not enroll when course is full")
         public void testEnrollWhenFull() {
-            // Fill the course
-            for (int i = 0; i < 30; i++) {
-                course.enrollStudent();
-            }
-            
-            // Try to enroll one more
-            boolean enrolled = course.enrollStudent();
-            assertFalse(enrolled);
-            assertEquals(30, course.getEnrolledStudents());
+            enroll(course, 30);
+            assertCourseIsFull(course);
         }
         
         @Test
         @DisplayName("Should unenroll student successfully")
         public void testUnenrollStudent() {
-            course.enrollStudent();
-            assertEquals(1, course.getEnrolledStudents());
-            
-            boolean unenrolled = course.unenrollStudent();
-            assertTrue(unenrolled);
-            assertEquals(0, course.getEnrolledStudents());
+            enroll(course, 1);
+            assertTrue(course.unenrollStudent());
+            assertEnrollment(course, 0);
         }
         
         @Test
         @DisplayName("Should not unenroll when no students enrolled")
         public void testUnenrollWhenEmpty() {
-            boolean unenrolled = course.unenrollStudent();
-            assertFalse(unenrolled);
-            assertEquals(0, course.getEnrolledStudents());
+            assertFalse(course.unenrollStudent());
+            assertEnrollment(course, 0);
         }
         
         @ParameterizedTest
         @ValueSource(ints = {1, 5, 10, 15, 20, 25, 29})
         @DisplayName("Should correctly report available seats")
         public void testAvailableSeats(int enrollments) {
-            for (int i = 0; i < enrollments; i++) {
-                course.enrollStudent();
-            }
-            assertEquals(30 - enrollments, course.getAvailableSeats());
+            enroll(course, enrollments);
+            assertEnrollment(course, enrollments);
         }
     }
     
@@ -117,10 +128,8 @@ public class CourseTest {
         @Test
         @DisplayName("Should report course full when at capacity")
         public void testFullWhenAtCapacity() {
-            for (int i = 0; i < 30; i++) {
-                course.enrollStudent();
-            }
-            assertTrue(course.isFull());
+            enroll(course, 30);
+            assertCourseIsFull(course);
         }
         
         @ParameterizedTest
@@ -132,9 +141,7 @@ public class CourseTest {
         })
         @DisplayName("Should correctly report full status")
         public void testFullStatus(int enrollments, boolean expectedFull) {
-            for (int i = 0; i < enrollments; i++) {
-                course.enrollStudent();
-            }
+            enroll(course, enrollments);
             assertEquals(expectedFull, course.isFull());
         }
     }
@@ -183,10 +190,8 @@ public class CourseTest {
         public void testSingleSeatCourse() {
             Course singleSeat = new Course("CS999", "Special Topic", 1, "Dr. X", 1);
             
-            assertTrue(singleSeat.enrollStudent());
-            assertTrue(singleSeat.isFull());
-            assertFalse(singleSeat.enrollStudent());
-            assertEquals(0, singleSeat.getAvailableSeats());
+            enroll(singleSeat, 1);
+            assertCourseIsFull(singleSeat);
         }
         
         @Test
@@ -194,13 +199,8 @@ public class CourseTest {
         public void testLargeEnrollment() {
             Course largeCourse = new Course("CS500", "Popular Course", 3, "Dr. Popular", 500);
             
-            for (int i = 0; i < 500; i++) {
-                assertTrue(largeCourse.enrollStudent());
-            }
-            
-            assertTrue(largeCourse.isFull());
-            assertEquals(500, largeCourse.getEnrolledStudents());
-            assertFalse(largeCourse.enrollStudent());
+            enroll(largeCourse, 500);
+            assertCourseIsFull(largeCourse);
         }
         
         @Test
@@ -211,8 +211,7 @@ public class CourseTest {
                 assertTrue(course.unenrollStudent());
             }
             
-            assertEquals(0, course.getEnrolledStudents());
-            assertFalse(course.isFull());
+            assertEnrollment(course, 0);
         }
     }
 
@@ -242,8 +241,7 @@ public class CourseTest {
             assertTrue(pool.awaitTermination(5, TimeUnit.SECONDS), "enrollment threads did not finish");
 
             assertEquals(capacity, successes.get(), "exactly capacity enrollments should succeed");
-            assertEquals(capacity, c.getEnrolledStudents());
-            assertTrue(c.isFull());
+            assertCourseIsFull(c);
         }
     }
 }
