@@ -87,9 +87,20 @@ public class Student {
         this.age = age;
     }
     
-    // Validate email format
+    public static final String EMAIL_DOMAIN = "@school.edu";
+
+    /**
+     * Checks that the email has a non-empty local part and ends with {@value #EMAIL_DOMAIN}
+     * (case-insensitive). The suffix check also guarantees the email contains "@" and ".".
+     *
+     * @return true if the email is a valid school email
+     */
     public boolean isValidEmail() {
-        return email != null && email.contains("@") && email.contains(".");
+        return email != null
+                && email.contains("@")
+                && email.contains(".")
+                && email.length() > EMAIL_DOMAIN.length()
+                && email.toLowerCase().endsWith(EMAIL_DOMAIN);
     }
     
     @Override

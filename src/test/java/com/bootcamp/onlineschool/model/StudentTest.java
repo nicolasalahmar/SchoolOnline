@@ -44,6 +44,19 @@ public class StudentTest {
     }
     
     @Test
+    @DisplayName("Should accept only @school.edu emails")
+    public void testEmailDomainValidation() {
+        for (String email : new String[]{"student@school.edu", "john.doe@school.edu"}) {
+            student.setEmail(email);
+            assertTrue(student.isValidEmail(), email);
+        }
+        for (String email : new String[]{"student@gmail.com", "student@school.com", "invalid", "@school.edu", null}) {
+            student.setEmail(email);
+            assertFalse(student.isValidEmail(), String.valueOf(email));
+        }
+    }
+
+    @Test
     @DisplayName("Should set and get GPA correctly")
     public void testGpaSetterGetter() {
         student.setGpa(3.5);
