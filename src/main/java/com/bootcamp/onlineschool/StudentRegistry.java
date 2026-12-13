@@ -1,5 +1,6 @@
 package com.bootcamp.onlineschool;
 
+import com.bootcamp.onlineschool.comparator.StudentGpaNameComparator;
 import com.bootcamp.onlineschool.model.Student;
 import java.util.*;
 
@@ -187,6 +188,79 @@ public class StudentRegistry {
                 .orElse(0.0);
     }
     
+    /**
+     * Count students per letter grade band: A (3.7-4.0), B (2.7-3.69), C (1.7-2.69),
+     * D (1.0-1.69), F (0.0-0.99). Every band is present, in A-F order, even when its count is 0.
+     *
+     * @return number of students per letter grade
+     */
+    public Map<String, Integer> getGpaDistribution() {
+        Map<String, Integer> distribution = new LinkedHashMap<>();
+        for (String letter : List.of("A", "B", "C", "D", "F")) {
+            distribution.put(letter, 0);
+        }
+        students.stream()
+                .map(s -> letterGrade(s.getGpa()))
+                .forEach(letter -> distribution.merge(letter, 1, Integer::sum));
+        return distribution;
+    }
+
+    private static String letterGrade(double gpa) {
+        if (gpa >= 3.7) return "A";
+        if (gpa >= 2.7) return "B";
+        if (gpa >= 1.7) return "C";
+        if (gpa >= 1.0) return "D";
+        return "F";
+    }
+
+    /**
+     * Get the top N students by GPA (highest first). Equal GPAs are ordered by name, so the
+     * result always has exactly min(n, total) students.
+     *
+     * @param n how many students to return
+     * @return up to n students, highest GPA first
+     * @throws IllegalArgumentException if n is negative
+     */
+    public List<Student> getTopStudents(int n) {
+        if (n < 0) {
+            throw new IllegalArgumentException("n cannot be negative");
+        }
+        return students.stream()
+                .sorted(new StudentGpaNameComparator())
+                .limit(n)
+                .toList();
+    }
+
+    /**
+     * Get students at or above the given percentile, highest GPA first. A student's percentile
+     * is the percentage of students with a strictly lower GPA, so tied students share a percentile.
+     * The 0th percentile returns everyone; the 100th returns no one, because nobody can have a
+     * lower GPA than every student including themselves.
+     *
+     * @param percentile value from 0 to 100
+     * @return matching students, highest GPA first
+     * @throws IllegalArgumentException if percentile is outside 0-100
+     */
+    public List<Student> getStudentsByGpaPercentile(double percentile) {
+        if (percentile < 0 || percentile > 100) {
+            throw new IllegalArgumentException("Percentile must be between 0 and 100");
+        }
+        double[] gpas = students.stream().mapToDouble(Student::getGpa).sorted().toArray();
+        int start = (int) Math.ceil(percentile * gpas.length / 100);
+        // A student tied with the one before them shares that lower percentile, so skip the tie group.
+        while (start > 0 && start < gpas.length && gpas[start] == gpas[start - 1]) {
+            start++;
+        }
+        if (start == gpas.length) {
+            return List.of();
+        }
+        double threshold = gpas[start];
+        return students.stream()
+                .filter(s -> s.getGpa() >= threshold)
+                .sorted(new StudentGpaNameComparator())
+                .toList();
+    }
+
     /**
      * Clear all students
      */

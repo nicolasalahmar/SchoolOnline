@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -240,6 +241,83 @@ public class StudentRegistryTest {
         assertEquals(0.0, registry.getAverageGpa());
     }
     
+    private void addStudentsWithGpas(double... gpas) {
+        for (int i = 0; i < gpas.length; i++) {
+            registry.addStudent(new Student("S" + i, "Student " + i, "s" + i + "@school.edu", 20, gpas[i]));
+        }
+    }
+
+    private static List<Double> gpasOf(List<Student> list) {
+        return list.stream().map(Student::getGpa).toList();
+    }
+
+    @Test
+    @DisplayName("Should count students per GPA band, including band boundaries")
+    public void testGpaDistribution() {
+        addStudentsWithGpas(4.0, 3.7, 3.69, 2.7, 2.69, 1.7, 1.69, 1.0, 0.99, 0.0);
+
+        assertEquals(Map.of("A", 2, "B", 2, "C", 2, "D", 2, "F", 2), registry.getGpaDistribution());
+        assertEquals(List.of("A", "B", "C", "D", "F"), List.copyOf(registry.getGpaDistribution().keySet()));
+    }
+
+    @Test
+    @DisplayName("Should report zero counts for empty bands and empty registry")
+    public void testGpaDistributionSkewedAndEmpty() {
+        assertEquals(Map.of("A", 0, "B", 0, "C", 0, "D", 0, "F", 0), registry.getGpaDistribution());
+
+        addStudentsWithGpas(3.9, 3.8, 0.5);
+        assertEquals(Map.of("A", 2, "B", 0, "C", 0, "D", 0, "F", 1), registry.getGpaDistribution());
+    }
+
+    @Test
+    @DisplayName("Should return top N students by GPA")
+    public void testGetTopStudents() {
+        addStudentsWithGpas(2.0, 3.5, 4.0, 3.0);
+
+        assertEquals(List.of(4.0, 3.5), gpasOf(registry.getTopStudents(2)));
+        assertEquals(List.of(4.0, 3.5, 3.0, 2.0), gpasOf(registry.getTopStudents(10)));
+        assertTrue(registry.getTopStudents(0).isEmpty());
+        assertThrows(IllegalArgumentException.class, () -> registry.getTopStudents(-1));
+    }
+
+    @Test
+    @DisplayName("Should break top N ties by name")
+    public void testGetTopStudentsTies() {
+        registry.addStudent(student2);                                                     // Bob 3.5
+        registry.addStudent(new Student("STU005", "Aaron", "aaron@school.edu", 20, 3.5));
+        registry.addStudent(student3);                                                     // Charlie 3.9
+
+        List<Student> top = registry.getTopStudents(2);
+        assertEquals(List.of("Charlie Brown", "Aaron"), top.stream().map(Student::getName).toList());
+    }
+
+    @Test
+    @DisplayName("Should return students at or above a GPA percentile")
+    public void testGetStudentsByGpaPercentile() {
+        addStudentsWithGpas(1.0, 2.0, 3.0, 4.0); // percentiles 0, 25, 50, 75
+
+        assertEquals(List.of(4.0, 3.0, 2.0, 1.0), gpasOf(registry.getStudentsByGpaPercentile(0)));
+        assertEquals(List.of(4.0, 3.0), gpasOf(registry.getStudentsByGpaPercentile(50)));
+        assertEquals(List.of(4.0), gpasOf(registry.getStudentsByGpaPercentile(75)));
+        assertTrue(registry.getStudentsByGpaPercentile(100).isEmpty());
+    }
+
+    @Test
+    @DisplayName("Should handle percentile edge cases")
+    public void testGetStudentsByGpaPercentileEdgeCases() {
+        assertTrue(registry.getStudentsByGpaPercentile(50).isEmpty()); // empty registry
+        assertThrows(IllegalArgumentException.class, () -> registry.getStudentsByGpaPercentile(-1));
+        assertThrows(IllegalArgumentException.class, () -> registry.getStudentsByGpaPercentile(101));
+
+        addStudentsWithGpas(3.0);                                     // single student
+        assertEquals(1, registry.getStudentsByGpaPercentile(0).size());
+        assertTrue(registry.getStudentsByGpaPercentile(50).isEmpty());
+
+        registry.clear();
+        addStudentsWithGpas(3.0, 3.0, 2.0, 2.0);                      // ties share a percentile
+        assertEquals(List.of(3.0, 3.0), gpasOf(registry.getStudentsByGpaPercentile(50)));
+    }
+
     @Test
     @DisplayName("Should clear all students")
     public void testClear() {
