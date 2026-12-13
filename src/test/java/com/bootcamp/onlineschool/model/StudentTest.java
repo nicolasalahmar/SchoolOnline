@@ -31,7 +31,7 @@ public class StudentTest {
     @DisplayName("Should create student with valid data")
     public void testStudentCreation() {
         assertNotNull(student);
-        assertEquals("STU001", student.getStudentId());
+        assertEquals("STU001", student.getId());
         assertEquals("John Doe", student.getName());
         assertEquals("john@school.edu", student.getEmail());
         assertEquals(0.0, student.getGpa());
