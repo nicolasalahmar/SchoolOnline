@@ -5,6 +5,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -132,6 +135,37 @@ public class StudentRegistryTest {
         public void testRemoveUnknown() {
             assertFalse(registry.removeStudent("NOPE"));
             assertEquals(3, registry.getStudentCount());
+        }
+
+        @ParameterizedTest(name = "email \"{0}\" is rejected")
+        @NullAndEmptySource
+        @ValueSource(strings = {"plain", "no-dot@school", "no-at.school.edu", "   "})
+        @DisplayName("Should reject every malformed email")
+        public void testRejectsMalformedEmails(String email) {
+            Student bad = new Student("STU010", "Bad", email);
+            IllegalArgumentException ex = assertThrows(IllegalArgumentException.class, () -> registry.addStudent(bad));
+            assertEquals("Invalid email format", ex.getMessage());
+        }
+
+        @Test
+        @DisplayName("Should handle invalid inputs without corrupting state")
+        public void testInvalidInputHandling() {
+            Student valid = registry.findStudentById("STU001");
+            assertAll(
+                () -> assertEquals("Student cannot be null",
+                        assertThrows(IllegalArgumentException.class, () -> registry.addStudent(null)).getMessage()),
+                () -> assertThrows(IllegalArgumentException.class, () -> valid.setGpa(-0.5)),
+                () -> assertThrows(IllegalArgumentException.class, () -> valid.setGpa(4.5)),
+                () -> assertFalse(registry.removeStudent(null)),
+                () -> assertNull(registry.findStudentById(null)),
+                () -> assertTrue(registry.getStudentsWithHighGpa(5.0).isEmpty()),
+                () -> assertDoesNotThrow(() -> new StudentRegistry().getAverageGpa())
+            );
+            // nothing above should have changed the registry
+            assertAll(
+                () -> assertEquals(3, registry.getStudentCount()),
+                () -> assertEquals(3.2, valid.getGpa())
+            );
         }
     }
 }
