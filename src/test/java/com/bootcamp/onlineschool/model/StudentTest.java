@@ -21,7 +21,7 @@ public class StudentTest {
     
     @BeforeEach
     public void setUp() {
-        student = new Student("STU001", "John Doe", "john@school.edu");
+        student = new Student("STU001", "John Doe", "john@school.edu", 20);
     }
     
     @Test
@@ -39,7 +39,7 @@ public class StudentTest {
     public void testEmailValidation() {
         assertTrue(student.isValidEmail());
         
-        Student invalidStudent = new Student("STU002", "Jane Doe", "invalid-email");
+        Student invalidStudent = new Student("STU002", "Jane Doe", "invalid-email", 20);
         assertFalse(invalidStudent.isValidEmail());
     }
     
@@ -64,6 +64,31 @@ public class StudentTest {
     }
     
     @Test
+    @DisplayName("Should accept valid ages")
+    public void testValidAge() {
+        for (int age : new int[]{16, 50, 100}) {
+            assertEquals(age, new Student("STU010", "Kid", "kid@school.edu", age).getAge());
+        }
+    }
+
+    @Test
+    @DisplayName("Should reject invalid ages in constructor and setter")
+    public void testInvalidAge() {
+        for (int age : new int[]{15, 101, -5}) {
+            assertThrows(IllegalArgumentException.class, () -> new Student("STU010", "Kid", "kid@school.edu", age));
+            assertThrows(IllegalArgumentException.class, () -> student.setAge(age));
+            assertEquals(20, student.getAge());
+        }
+    }
+
+    @Test
+    @DisplayName("Should update age through setter")
+    public void testAgeSetter() {
+        student.setAge(30);
+        assertEquals(30, student.getAge());
+    }
+
+    @Test
     @DisplayName("Should update student information")
     public void testUpdateStudentInfo() {
         student.setName("Jane Doe");
@@ -83,13 +108,14 @@ public class StudentTest {
         assertTrue(result.contains("John Doe"));
         assertTrue(result.contains("john@school.edu"));
         assertTrue(result.contains("3.80"));
+        assertTrue(result.contains("age=20"));
     }
     
     @Test
     @DisplayName("Should compare students by ID")
     public void testEqualsAndHashCode() {
-        Student student2 = new Student("STU001", "Different Name", "different@school.edu");
-        Student student3 = new Student("STU002", "John Doe", "john@school.edu");
+        Student student2 = new Student("STU001", "Different Name", "different@school.edu", 20);
+        Student student3 = new Student("STU002", "John Doe", "john@school.edu", 20);
         
         assertEquals(student, student2);
         assertNotEquals(student, student3);
