@@ -3,6 +3,7 @@ package com.bootcamp.onlineschool.model;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 /**
@@ -136,6 +137,38 @@ public class Student {
      */
     public int getTotalCredits() {
         return enrolledCourses.stream().mapToInt(Course::getCredits).sum();
+    }
+
+    private static final Map<String, Double> GRADE_POINTS =
+            Map.of("A", 4.0, "B", 3.0, "C", 2.0, "D", 1.0, "F", 0.0);
+
+    /**
+     * Calculates the credit-weighted GPA from letter grades and stores it as this student's GPA.
+     * Grades are case-insensitive (A, B, C, D, F). If any grade is invalid, nothing is changed.
+     *
+     * @param grades letter grade per course
+     * @return the calculated GPA, or 0.0 for an empty map
+     * @throws IllegalArgumentException if grades is null or contains a null course or invalid grade
+     */
+    public double calculateGpa(Map<Course, String> grades) {
+        if (grades == null) {
+            throw new IllegalArgumentException("Grades cannot be null");
+        }
+        double weightedPoints = 0.0;
+        int totalCredits = 0;
+        for (Map.Entry<Course, String> entry : grades.entrySet()) {
+            Course course = entry.getKey();
+            String grade = entry.getValue();
+            Double points = grade == null ? null : GRADE_POINTS.get(grade.trim().toUpperCase());
+            if (course == null || points == null) {
+                throw new IllegalArgumentException("Invalid grade '" + grade + "' for course " + course);
+            }
+            weightedPoints += points * course.getCredits();
+            totalCredits += course.getCredits();
+        }
+        double result = totalCredits == 0 ? 0.0 : weightedPoints / totalCredits;
+        setGpa(result);
+        return result;
     }
 
     public static final String EMAIL_DOMAIN = "@school.edu";

@@ -4,6 +4,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 /**
@@ -142,6 +145,53 @@ public class StudentTest {
     public void testEnrolledCoursesReadOnly() {
         assertThrows(UnsupportedOperationException.class,
                 () -> student.getEnrolledCourses().add(new Course("CS101", "Intro", 3)));
+    }
+
+    @Test
+    @DisplayName("Should calculate perfect GPA")
+    public void testPerfectGpa() {
+        Map<Course, String> grades = Map.of(
+                new Course("CS101", "Intro", 3), "A",
+                new Course("MA201", "Calculus", 4), "a");
+
+        assertEquals(4.0, student.calculateGpa(grades), 0.001);
+        assertEquals(4.0, student.getGpa(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Should weight mixed grades by credits")
+    public void testWeightedMixedGpa() {
+        Map<Course, String> grades = Map.of(
+                new Course("CS101", "Intro", 4), "A",     // 16 points
+                new Course("MA201", "Calculus", 3), "C",  //  6 points
+                new Course("PE100", "Gym", 1), "F");      //  0 points
+
+        // 22 points / 8 credits = 2.75 (unweighted average would be 2.0)
+        assertEquals(2.75, student.calculateGpa(grades), 0.001);
+        assertEquals(2.75, student.getGpa(), 0.001);
+    }
+
+    @Test
+    @DisplayName("Should reject invalid grades and leave GPA unchanged")
+    public void testInvalidGrade() {
+        student.setGpa(3.0);
+        for (String bad : new String[]{"E", "A+", "", null}) {
+            Map<Course, String> grades = new HashMap<>();
+            grades.put(new Course("CS101", "Intro", 3), "A");
+            grades.put(new Course("MA201", "Calculus", 4), bad);
+
+            assertThrows(IllegalArgumentException.class, () -> student.calculateGpa(grades), String.valueOf(bad));
+            assertEquals(3.0, student.getGpa(), 0.001);
+        }
+        assertThrows(IllegalArgumentException.class, () -> student.calculateGpa(null));
+    }
+
+    @Test
+    @DisplayName("Should return 0.0 for empty grade map")
+    public void testEmptyGrades() {
+        student.setGpa(3.0);
+        assertEquals(0.0, student.calculateGpa(Map.of()), 0.001);
+        assertEquals(0.0, student.getGpa(), 0.001);
     }
 
     @Test
