@@ -57,7 +57,7 @@ public class Course {
         return enrolledStudents >= maxStudents;
     }
     
-    public boolean enrollStudent() {
+    public synchronized boolean enrollStudent() {
         if (isFull()) {
             return false;
         }
@@ -65,7 +65,7 @@ public class Course {
         return true;
     }
     
-    public boolean unenrollStudent() {
+    public synchronized boolean unenrollStudent() {
         if (enrolledStudents <= 0) {
             return false;
         }

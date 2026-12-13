@@ -4,9 +4,17 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.RepeatedTest;
+import org.junit.jupiter.api.RepetitionInfo;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.params.provider.CsvSource;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -205,6 +213,37 @@ public class CourseTest {
             
             assertEquals(0, course.getEnrolledStudents());
             assertFalse(course.isFull());
+        }
+    }
+
+    @Nested
+    @DisplayName("Concurrency Tests")
+    class ConcurrencyTests {
+
+        @RepeatedTest(value = 10, name = "{displayName} {currentRepetition}/{totalRepetitions}")
+        @DisplayName("Concurrent enrollment never exceeds capacity")
+        public void testConcurrentEnrollment(RepetitionInfo info) throws InterruptedException {
+            int capacity = 50;
+            int threads = 200 + info.getCurrentRepetition() * 10; // vary contention per repetition
+            Course c = new Course("CS200", "Concurrency", 3, "Dr. Lock", capacity);
+            AtomicInteger successes = new AtomicInteger();
+            CountDownLatch start = new CountDownLatch(1);
+            ExecutorService pool = Executors.newFixedThreadPool(16);
+
+            for (int i = 0; i < threads; i++) {
+                pool.submit(() -> {
+                    start.await();
+                    if (c.enrollStudent()) successes.incrementAndGet();
+                    return null;
+                });
+            }
+            start.countDown();
+            pool.shutdown();
+            assertTrue(pool.awaitTermination(5, TimeUnit.SECONDS), "enrollment threads did not finish");
+
+            assertEquals(capacity, successes.get(), "exactly capacity enrollments should succeed");
+            assertEquals(capacity, c.getEnrolledStudents());
+            assertTrue(c.isFull());
         }
     }
 }
